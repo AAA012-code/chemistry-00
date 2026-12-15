@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سرعة التفاعل الكيميائي</title>
+<meta name="claude:search" content="صفحة تفاعلية لدراسة سرعة التفاعل الكيميائي في الكيمياء الفيزياوية. محاكاة جزيئات ورسم بياني للتركيز مع الزمن لتفاعل CO مع NO2 ببيانات الكتاب، وتفاعل عام A إلى B، مع سلايدر وزر تشغيل وحساب متوسط السرعة.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f6f8fb;--card:#ffffff;--ink:#14213d;--mute:#5b6b85;--line:#d5dde9;--acc:#1f6feb;--org:#e8661f;--grid:#e3e9f2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1724;--card:#182235;--ink:#e8eefb;--mute:#9bacc7;--line:#2b3a55;--acc:#6aa5ff;--org:#ff9455;--grid:#24324b}}
+:root[data-theme="dark"]{--bg:#0f1724;--card:#182235;--ink:#e8eefb;--mute:#9bacc7;--line:#2b3a55;--acc:#6aa5ff;--org:#ff9455;--grid:#24324b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.6}
+main{max-width:520px;margin:0 auto;padding:18px 16px 32px}
+h1{font-size:21px;margin:0 0 4px;font-weight:600}
+.sub{font-size:13px;color:var(--mute);margin:0 0 14px}
+.grid{display:grid;gap:8px;margin-bottom:12px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 6px;font-size:14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{border-color:var(--acc);font-weight:600;box-shadow:inset 0 0 0 1px var(--acc)}
+.eq{direction:ltr;text-align:center;font-size:15px;color:var(--mute);margin:0 0 6px}
+.leg{display:flex;gap:16px;font-size:12px;color:var(--mute);margin-bottom:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px}
+canvas{width:100%;height:140px;background:var(--card);border:1px solid var(--line);border-radius:12px;display:block}
+.ctl{display:flex;align-items:center;gap:10px;margin:12px 0}.ctl input{flex:1;accent-color:var(--acc)}
+.tt{font-weight:600;min-width:46px;direction:ltr}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat span{display:block;font-size:12px;color:var(--mute)}.stat b{display:block;font-size:19px;font-weight:600;direction:ltr;text-align:right}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:12px}
+svg{display:block;width:100%;height:auto}
+#nt{font-size:14px;color:var(--mute);margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>سرعة التفاعل</h1>
+<p class="sub">حرك الزمن وشوف التركيز والسرعة يتغيرون.</p>
+<div id="tabs" class="grid g2"></div>
+<p class="eq" id="eq"></p>
+<div class="leg"><span><i style="background:var(--acc)"></i><span id="l1"></span></span><span><i style="background:var(--org)"></i><span id="l2"></span></span></div>
+<canvas id="pc" role="img" aria-label="جزيئات المتفاعل تتحول إلى ناتج مع الزمن"></canvas>
+<div class="ctl"><button id="pl" style="min-width:76px">تشغيل</button><input type="range" id="tm" min="0" value="0" step="1" aria-label="الزمن"><span class="tt" id="tt">0 s</span></div>
+<div class="grid g2">
+<div class="stat"><span id="n1"></span><b id="v1"></b></div>
+<div class="stat"><span id="n2"></span><b id="v2"></b></div>
+<div class="stat"><span id="n3"></span><b id="v3" style="font-size:16px"></b></div>
+<div class="stat"><span id="n4"></span><b id="v4" style="font-size:16px"></b></div>
+</div>
+<div class="panel"><svg id="ch" viewBox="0 0 340 210" role="img" aria-label="رسم التركيز مع الزمن"></svg></div>
+<p id="nt"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const T=[0,10,20,30,40],C=[0.100,0.067,0.050,0.040,0.033];
+const M={
+co:{tab:'CO + NO₂ (من الكتاب)',eq:'CO + NO₂ → CO₂ + NO',r:'CO',p:'CO₂',tmax:40,ymax:0.105,yt:[0,.02,.04,.06,.08,.1],yd:2,
+ f:t=>{const i=Math.min(Math.floor(t/10),3);return C[i]+(C[i+1]-C[i])*((t-T[i])/10)},y0:0.1,
+ nm:['[CO] مول/لتر','[CO₂] مول/لتر','متوسط السرعة من 0 إلى t','السرعة بهذي الفترة (10 s)'],
+ note:'أول 10 ثواني: السرعة = −(0.067 − 0.100) ÷ (10 − 0) = 0.0033 mol L⁻¹ s⁻¹. بعدها تقل لأن تركيز CO ينقص.'},
+ab:{tab:'A → B (عام)',eq:'A → B',r:'A',p:'B',tmax:30,ymax:1.05,yt:[0,.25,.5,.75,1],yd:2,
+ f:t=>Math.exp(-0.1*t),y0:1,
+ nm:['[A] مول/لتر','[B] مول/لتر','−d[A]/dt (اختفاء A)','+d[B]/dt (ظهور B)'],
+ note:'سرعة اختفاء A (بإشارة سالبة) تساوي سرعة ظهور B دائماً. الأرقام هنا افتراضية: تركيز ابتدائي 1 M وثابت k = 0.1.'}};
+let m='co',t=0,playing=false,last=0;
+const cv=$('pc'),cx=cv.getContext('2d');
+const W=cv.width=Math.max(cv.clientWidth,300)*2,H=cv.height=280;
+const N=40,P=[];for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3});
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function tabs(){const e=$('tabs');e.innerHTML='';for(const k in M){const b=document.createElement('button');b.textContent=M[k].tab;if(k===m)b.className='on';b.onclick=()=>{m=k;t=0;playing=false;$('pl').textContent='تشغيل';setup()};e.appendChild(b)}}
+function setup(){const d=M[m];tabs();$('eq').textContent=d.eq;$('l1').textContent=d.r+' متفاعل';$('l2').textContent=d.p+' ناتج';
+$('tm').max=d.tmax;$('tm').value=0;['n1','n2','n3','n4'].forEach((id,i)=>$(id).textContent=d.nm[i]);$('nt').textContent=d.note;upd()}
+function upd(){
+const d=M[m],c=d.f(t);
+$('tt').textContent=Math.round(t)+' s';
+$('v1').textContent=c.toFixed(3);$('v2').textContent=(d.y0-c).toFixed(3);
+if(m==='co'){$('v3').textContent=t>0?((d.y0-c)/t).toFixed(4)+' mol/L·s':'—';const i=Math.min(Math.floor(t/10),3);$('v4').textContent=((C[i]-C[i+1])/10).toFixed(4)+' mol/L·s'}
+else{const r=(0.1*c).toFixed(3)+' mol/L·s';$('v3').textContent=r;$('v4').textContent=r}
+chart(c)}
+function chart(c){
+const d=M[m],L=46,R=326,Tp=10,B=174,X=x=>L+x/d.tmax*(R-L),Y=y=>B-y/d.ymax*(B-Tp);
+let s='';
+d.yt.forEach(v=>{s+=`<line x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v.toFixed(d.yd)}</text>`});
+for(let x=0;x<=d.tmax;x+=10)s+=`<text x="${X(x)}" y="${B+16}" text-anchor="middle" font-size="11" fill="var(--mute)">${x}</text>`;
+s+=`<text x="${(L+R)/2}" y="${B+32}" text-anchor="middle" font-size="11" fill="var(--mute)">الزمن (s)</text>`;
+let a='',b='';for(let x=0;x<=d.tmax;x++){const f=d.f(x);a+=`${X(x)},${Y(f)} `;b+=`${X(x)},${Y(d.y0-f)} `}
+s+=`<polyline points="${a}" fill="none" stroke="var(--acc)" stroke-width="2.2"/><polyline points="${b}" fill="none" stroke="var(--org)" stroke-width="2.2" stroke-dasharray="6 4"/>`;
+if(m==='co')T.forEach((x,i)=>{s+=`<circle cx="${X(x)}" cy="${Y(C[i])}" r="3.5" fill="var(--acc)"/>`});
+s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${Tp}" y2="${B}" stroke="var(--mute)" stroke-dasharray="3 3"/><circle cx="${X(t)}" cy="${Y(c)}" r="6" fill="var(--acc)"/><circle cx="${X(t)}" cy="${Y(d.y0-c)}" r="6" fill="var(--org)"/>`;
+$('ch').innerHTML=s}
+function draw(){const d=M[m],n=Math.round(d.f(t)/d.y0*N);cx.clearRect(0,0,W,H);const a=css('--acc'),o=css('--org');
+P.forEach((p,i)=>{p.x+=p.vx;p.y+=p.vy;if(p.x<8||p.x>W-8)p.vx*=-1;if(p.y<8||p.y>H-8)p.vy*=-1;cx.fillStyle=i<n?a:o;cx.beginPath();cx.arc(p.x,p.y,8,0,7);cx.fill()})}
+function loop(ts){const d=M[m];if(playing){t=Math.min(d.tmax,t+Math.min((ts-last)/1000,.1)*4);$('tm').value=t;upd();if(t>=d.tmax){playing=false;$('pl').textContent='إعادة'}}last=ts;draw();requestAnimationFrame(loop)}
+$('tm').oninput=e=>{t=+e.target.value;upd()};
+$('pl').onclick=()=>{if(t>=M[m].tmax)t=0;playing=!playing;$('pl').textContent=playing?'إيقاف':'تشغيل'};
+setup();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
